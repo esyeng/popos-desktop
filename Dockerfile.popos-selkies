@@ -32,8 +32,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-# Add System76's Pop!_OS repository (Jammy = Ubuntu 22.04)
-RUN add-apt-repository -y ppa:system76/pop && \
+# Add Pop!_OS official repository (Jammy = Ubuntu 22.04)
+# PPA at ppa:system76/pop has been deprecated; Pop!_OS packages now live at apt.pop-os.org
+RUN mkdir -p /etc/apt/keyrings && \
+    curl -fsSL https://raw.githubusercontent.com/pop-os/keyring/master/usr/share/keyrings/pop-archive-keyring.gpg \
+        -o /etc/apt/keyrings/pop-archive-keyring.gpg && \
+    echo "deb [signed-by=/etc/apt/keyrings/pop-archive-keyring.gpg] https://apt.pop-os.org/release/ jammy main" \
+        > /etc/apt/sources.list.d/pop-os-release.list && \
     apt-get update
 
 # Install Pop!_OS desktop metapackage and useful tools
