@@ -15,8 +15,8 @@ services:
 
     env:
       # --- Required: Set a password for the desktop ---
-      - PASSWD=changeme
-      - SELKIES_BASIC_AUTH_PASSWORD=changeme
+      - PASSWD=ari-vesh-miral
+      - SELKIES_BASIC_AUTH_PASSWORD=ari-vesh-miral
 
       # --- Display settings ---
       - TZ=America/New_York
@@ -37,6 +37,11 @@ services:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
       - VIDEO_PORT=DFP
+
+    params:
+      storage:
+        default:
+          mount: /
 
     # Give the container time to start Xorg + desktop + WebRTC
     command:
