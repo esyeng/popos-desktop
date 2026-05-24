@@ -78,3 +78,6 @@ deployment:
     akash:
       profile: popos
       count: 1
+      deposit:
+        denom: uakt
+        amount: 5000000
