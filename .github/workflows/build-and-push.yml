@@ -1,0 +1,74 @@
+# Build Pop!_OS COSMIC + Selkies Docker image on native x64 and push to GHCR
+#
+# Why GitHub Actions:
+#   Selkies base image and pop-desktop only ship linux/amd64.
+#   Building on Apple Silicon requires QEMU emulation which runs out of
+#   memory on typical developer machines. This workflow builds on native
+#   x64 GitHub runners and pushes to GitHub Container Registry.
+#
+# After first build:
+#   1. Update deploy.yaml: replace IMAGE_PLACEHOLDER with ghcr.io/<your-org>/popos-selkies
+#   2. Deploy on Akash: akash tx deployment create deploy.yaml ...
+
+name: Build and Push Pop!_OS Selkies Image
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["Dockerfile.popos-selkies"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Additional image tag (e.g. v1.0.0)"
+        required: false
+        type: string
+
+env:
+  REGISTRY: ghcr.io
+  # Image name will be: ghcr.io/${{ github.repository_owner }}/popos-selkies
+  IMAGE_NAME: popos-selkies
+  DOCKERFILE: Dockerfile.popos-selkies
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Generate image tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix={{branch}}-
+            type=ref,event=tag
+            type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

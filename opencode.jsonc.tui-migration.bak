@@ -1,0 +1,53 @@
+{
+  // Extends the global config at ~/.config/opencode/opencode.jsonc
+  // Project-level overrides and additions for the Escontexta vault
+  "$schema": "https://opencode.ai/config.json",
+
+  "theme": "system",
+
+  // Granular permission control
+  "permission": {
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "git status": "allow",
+      "git diff": "allow",
+      "git log*": "allow",
+      "ls*": "allow",
+      "cat*": "allow",
+      "echo*": "allow",
+      "mkdir*": "allow",
+      "touch*": "allow",
+      "npm*": "allow",
+      "npx*": "allow",
+      "bun*": "allow",
+      "node*": "allow"
+    },
+    "read": {
+      "*": "allow",
+      ".env*": "deny",
+      "*.key": "deny",
+      "*.pem": "deny"
+    }
+  },
+
+  // MCP servers - merged with global MCPs (serena, smart-connections, kindly-web-search)
+  "mcp": {
+    "playwright": {
+      "type": "local",
+      "command": ["npx", "@playwright/mcp@latest"],
+      "enabled": true
+    },
+    "perplexity": {
+      "type": "local",
+      "command": ["npx", "-y", "@perplexity/mcp"],
+      "enabled": true,
+      "environment": {
+        "PERPLEXITY_API_KEY": "$PERPLEXITY_API_KEY"
+      }
+    }
+  },
+
+  "autoupdate": "notify",
+  "snapshot": false
+}

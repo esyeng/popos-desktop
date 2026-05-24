@@ -1,0 +1,97 @@
+# Pop!_OS COSMIC Desktop + Selkies WebRTC for Akash 4090
+#
+# Architecture:
+#   Base: Selkies GLX Desktop (Ubuntu 22.04 + Xorg + GStreamer + WebRTC)
+#   Desktop: Pop!_OS GNOME (GNOME 42 + Pop Shell tiling + COSMIC theming)
+#   GPU: NVIDIA RTX 4090 with NVENC hardware encoding
+#   Access: Any browser via WebRTC (no VNC client needed)
+#
+# Build (add --platform on Apple Silicon Macs):
+#   docker build --platform linux/amd64 -f Dockerfile.popos-selkies -t yourdockerhub/popos-selkies:latest .
+#   docker push yourdockerhub/popos-selkies:latest
+#
+# Test locally:
+#   docker run --gpus 1 --rm -it \
+#     -e PASSWD=changeme \
+#     -e SELKIES_BASIC_AUTH_PASSWORD=changeme \
+#     -p 8080:8080 \
+#     yourdockerhub/popos-selkies:latest
+
+FROM ghcr.io/selkies-project/nvidia-glx-desktop:22.04
+
+USER root
+
+# ============================================================
+# Install Pop!_OS COSMIC Desktop (GNOME-based with Pop Shell)
+# ============================================================
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    software-properties-common \
+    gpg \
+    ca-certificates \
+    curl \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# Add System76's Pop!_OS repository (Jammy = Ubuntu 22.04)
+RUN add-apt-repository -y ppa:system76/pop && \
+    apt-get update
+
+# Install Pop!_OS desktop metapackage and useful tools
+# pop-desktop brings: GNOME 42, Pop Shell (tiling), COSMIC theme, Pop launcher
+RUN apt-get install -y --no-install-recommends \
+        pop-desktop \
+        gnome-terminal \
+        nautilus \
+        firefox \
+        python3-pip \
+        python3-venv \
+        git \
+        curl \
+        wget \
+        htop \
+        neovim \
+        build-essential \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /var/cache/debconf/* /var/log/* /tmp/* /var/tmp/*
+
+# ============================================================
+# Patch the Selkies entrypoint to launch Pop/GNOME instead of KDE
+# ============================================================
+# Selkies entrypoint is at /etc/entrypoint.sh
+# It calls: /usr/bin/dbus-launch --exit-with-session /usr/bin/startplasma-x11
+# We replace with: /usr/bin/dbus-launch --exit-with-session /usr/bin/gnome-session --session=pop
+RUN sed -i \
+    's|/usr/bin/dbus-launch --exit-with-session /usr/bin/startplasma-x11|/usr/bin/dbus-launch --exit-with-session /usr/bin/gnome-session --session=pop|' \
+    /etc/entrypoint.sh
+
+# Also fix the exec fallback line if it exists (second pattern in entrypoint)
+RUN sed -i \
+    's|startplasma-x11|gnome-session --session=pop|g' \
+    /etc/entrypoint.sh
+
+# ============================================================
+# Set Pop!_OS / GNOME session environment
+# ============================================================
+ENV XDG_SESSION_TYPE=x11
+ENV DESKTOP_SESSION=pop
+ENV GDMSESSION=pop
+ENV XDG_CURRENT_DESKTOP=Pop:GNOME
+ENV GNOME_SHELL_SESSION_MODE=pop
+
+# ============================================================
+# Remove unnecessary KDE leftovers to save space
+# ============================================================
+RUN apt-get remove -y \
+        plasma-desktop \
+        plasma-workspace \
+        kde-plasma-desktop \
+        kate \
+        kmail \
+        konsole \
+        konqueror \
+        2>/dev/null || true && \
+    apt-get autoremove -y && \
+    apt-get clean
+
+USER ubuntu
+WORKDIR /home/ubuntu

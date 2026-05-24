@@ -1,0 +1,75 @@
+# Pop!_OS COSMIC Desktop on Akash 4090
+# Deploy: akash tx deployment create deploy.yaml --from mywallet ...
+version: "2.0"
+
+services:
+  popos:
+    image: yourdockerhub/popos-selkies:latest
+
+    expose:
+      - port: 8080
+        as: 8080
+        to:
+          - global: true
+        protocol: tcp
+
+    env:
+      # --- Required: Set a password for the desktop ---
+      - PASSWD=changeme
+      - SELKIES_BASIC_AUTH_PASSWORD=changeme
+
+      # --- Display settings ---
+      - TZ=America/New_York
+      - DISPLAY_SIZEW=2560
+      - DISPLAY_SIZEH=1440
+      - DISPLAY_REFRESH=60
+      - DISPLAY_DPI=96
+
+      # --- Selkies WebRTC streaming ---
+      # RTX 4090 supports NVENC, so nvh264enc is ideal
+      - SELKIES_ENCODER=nvh264enc
+      - SELKIES_VIDEO_BITRATE=20000
+      - SELKIES_FRAMERATE=60
+      - SELKIES_AUDIO_BITRATE=128000
+      - SELKIES_ENABLE_RESIZE=false
+
+      # --- NVIDIA GPU passthrough ---
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - VIDEO_PORT=DFP
+
+    # Give the container time to start Xorg + desktop + WebRTC
+    command:
+      - /etc/entrypoint.sh
+
+profiles:
+  compute:
+    popos:
+      resources:
+        cpu:
+          units: 8.0
+        memory:
+          size: 32Gi
+        storage:
+          - size: 200Gi
+            attributes:
+              persistent: true
+        gpu:
+          units: 1
+          attributes:
+            vendor:
+              nvidia:
+                - model: rtx4090
+
+  placement:
+    akash:
+      pricing:
+        popos:
+          denom: uakt
+          amount: 1000
+
+deployment:
+  popos:
+    akash:
+      profile: popos
+      count: 1
