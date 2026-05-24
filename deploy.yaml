@@ -4,7 +4,7 @@ version: "2.0"
 
 services:
   popos:
-    image: yourdockerhub/popos-selkies:latest
+    image: ghcr.io/esyeng/popos-selkies:latest
 
     expose:
       - port: 8080
